@@ -1,0 +1,30 @@
+version: '3.8'
+services:
+  db:
+    image: mariadb:10.11
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: chatapp_db
+      MYSQL_USER: chatapp_user
+      MYSQL_PASSWORD: chatapp_password
+    ports: ["3306:3306"]
+    volumes: [db_data:/var/lib/mysql]
+  redis:
+    image: redis:7-alpine
+    restart: always
+    ports: ["6379:6379"]
+  app:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes: [.:/app]
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: mysql+pymysql://chatapp_user:chatapp_password@db/chatapp_db
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: dev-secret-key-change-in-production
+      VAPID_PUBLIC_KEY: dev-vapid-public
+      VAPID_PRIVATE_KEY: dev-vapid-private
+    depends_on: [db, redis]
+volumes:
+  db_data:

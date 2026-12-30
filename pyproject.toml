@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "proxyperk-chat"
+version = "0.2.0"
+description = "Standalone Python chat service for ProxyPerk"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.109.0", "uvicorn[standard]>=0.27.0", "sqlalchemy>=2.0.0",
+    "alembic>=1.13.0", "pymysql>=1.1.0", "cryptography>=41.0.0",
+    "pydantic>=2.5.0", "pydantic-settings>=2.1.0", "python-multipart>=0.0.6",
+    "jinja2>=3.1.0", "argon2-cffi>=23.1.0", "redis>=5.0.0",
+]
+[project.optional-dependencies]
+dev = ["pytest>=7.4.0", "httpx>=0.26.0", "ruff>=0.1.0"]
