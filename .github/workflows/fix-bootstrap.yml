@@ -1,0 +1,33 @@
+name: fix-bootstrap
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix-and-verify:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: rootpassword
+          MYSQL_DATABASE: chatapp_db
+          MYSQL_USER: chatapp_user
+          MYSQL_PASSWORD: chatapp_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+    env:
+      DATABASE_URL: mysql+pymysql://chatapp_user:chatapp_password@127.0.0.1:3306/chatapp_db
+      ENV: development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Fix files, verify migrations + tests, push
+        run: bash fix_bootstrap.sh
