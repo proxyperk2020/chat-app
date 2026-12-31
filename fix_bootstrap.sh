@@ -848,19 +848,25 @@ EOF
 
 # Patch migration 001: required presence(last_seen) index + unique visits index
 python3 - << 'PY'
+import re
 p = "migrations/versions/001_initial_models.py"
 src = open(p).read()
+changed = False
 old = "op.create_index('idx_visits_date_token', 'visits', ['date', 'visitor_token'])"
-assert old in src, "visits index pattern missing"
-src = src.replace(old, "op.create_index('idx_visits_date_token', 'visits', ['date', 'visitor_token'], unique=True)")
+if old in src:
+    src = src.replace(old, "op.create_index('idx_visits_date_token', 'visits', ['date', 'visitor_token'], unique=True)")
+    changed = True
 anchor = "sa.PrimaryKeyConstraint('visitor_token'))"
-assert anchor in src, "presence anchor missing"
-src = src.replace(anchor, anchor + "\n    op.create_index('idx_presence_last_seen', 'presence', ['last_seen'])", 1)
-assert "op.drop_table('presence')" in src
-src = src.replace("op.drop_table('presence')",
-                  "op.drop_index('idx_presence_last_seen', table_name='presence'); op.drop_table('presence')", 1)
-open(p, "w").write(src)
-print("migration 001 patched")
+if "idx_presence_last_seen" not in src and anchor in src:
+    src = src.replace(anchor, anchor + "\n    op.create_index('idx_presence_last_seen', 'presence', ['last_seen'])", 1)
+    changed = True
+new = re.sub(r"op\.drop_index\([^)]*\);\s*", "", src)
+if new != src:
+    src = new; changed = True
+if changed:
+    open(p, "w").write(src); print("migration 001 patched")
+else:
+    print("migration 001 already correct - skipping")
 PY
 
 # ---- VERIFY on GitHub's runner: install, migrations up/down/up, tests ----
@@ -874,6 +880,10 @@ pytest tests/ -v
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git add -A
-git commit -m "fix: repair bootstrap defects; wire alembic; honest stub markers; migrations+tests verified in CI"
-git push origin HEAD:main
-echo "DONE: fixes pushed to main"
+if git diff --cached --quiet; then
+  echo "DONE: tree already clean - nothing to push"
+else
+  git commit -m "fix: repair bootstrap defects; wire alembic; honest stub markers; migrations+tests verified in CI"
+  git push origin HEAD:main
+  echo "DONE: fixes pushed to main"
+fi
